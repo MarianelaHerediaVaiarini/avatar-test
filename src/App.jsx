@@ -1,5 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Experience } from "./components/Experience";
+import { VoiceLivePanel } from "./components/VoiceLivePanel";
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
       <Canvas shadows camera={{ position: [0, 1.1, 3.2], fov: 45 }} style={{ background: "transparent" }}>
         <Experience />
       </Canvas>
+      <VoiceLivePanel />
     </div>
   );
 }
