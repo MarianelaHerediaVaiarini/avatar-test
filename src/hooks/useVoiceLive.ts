@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { visemeStore } from "../stores/visemeStore";
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -141,6 +142,7 @@ export function useVoiceLive(
         ) {
           isPlayingRef.current = false;
           setIsPlaying(false);
+          visemeStore.reset();
         }
       };
     }
@@ -154,6 +156,7 @@ export function useVoiceLive(
       if (!isPlayingRef.current) {
         isPlayingRef.current = true;
         setIsPlaying(true);
+        visemeStore.startPlayback();
         playbackNextTimeRef.current = 0;
       }
       schedulePlayback();
@@ -193,6 +196,9 @@ export function useVoiceLive(
 
         case "viseme_chunk":
           visemeRef.current.push(data);
+          if (data?.visemeId !== undefined) {
+            visemeStore.enqueue(data.visemeId as number);
+          }
           break;
 
         case "transcript_delta":
@@ -357,6 +363,7 @@ export function useVoiceLive(
     playbackQueueRef.current = [];
     isPlayingRef.current = false;
     setIsPlaying(false);
+    visemeStore.reset();
 
     if (wsRef.current) {
       wsRef.current.close();
@@ -507,6 +514,7 @@ export function useVoiceLive(
     playbackQueueRef.current = [];
     isPlayingRef.current = false;
     setIsPlaying(false);
+    visemeStore.reset();
   }, [send]);
 
   // ── Cleanup on unmount ───────────────────────────────────────────────

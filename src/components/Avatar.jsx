@@ -3,6 +3,7 @@ import { useFrame, useGraph } from '@react-three/fiber';
 import { useAnimations, useFBX, useGLTF } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
 import { useControls } from 'leva';
+import { visemeStore, azureVisemeToMorphTargets } from '../stores/visemeStore';
 
 const corresponding = {
   X: { viseme_sil: 1 },
@@ -220,20 +221,33 @@ export function Avatar(props) {
     }
 
     // Lipsync
-    if (!headInfluences || !teethInfluences || !lipsync?.mouthCues?.length)
+    if (!headInfluences || !teethInfluences) return;
+
+    // Determine the active viseme mix: live (Azure WebSocket) or offline (Rhubarb)
+    let visemeMix;
+
+    if (visemeStore.isLive) {
+      // ── Live mode: advance the viseme queue based on elapsed time ──
+      visemeStore.tick();
+      visemeMix =
+        azureVisemeToMorphTargets[visemeStore.currentVisemeId] ?? { viseme_sil: 1 };
+    } else if (lipsync?.mouthCues?.length) {
+      // ── Offline mode: use Rhubarb lip-sync data ──
+      const t = audio.currentTime;
+      let i = cueIndexRef.current;
+      const cues = lipsync.mouthCues;
+
+      if (i > 0 && t < cues[i - 1].start) i = 0;
+      while (i < cues.length - 1 && t > cues[i].end) i++;
+      cueIndexRef.current = i;
+
+      const cue = cues[i];
+      const rhubarbKey = cue && t >= cue.start && t <= cue.end ? cue.value : 'X';
+      visemeMix = corresponding[rhubarbKey] ?? { viseme_sil: 1 };
+    } else {
       return;
+    }
 
-    const t = audio.currentTime;
-    let i = cueIndexRef.current;
-    const cues = lipsync.mouthCues;
-
-    if (i > 0 && t < cues[i - 1].start) i = 0;
-    while (i < cues.length - 1 && t > cues[i].end) i++;
-    cueIndexRef.current = i;
-
-    const cue = cues[i];
-    const rhubarbKey = cue && t >= cue.start && t <= cue.end ? cue.value : 'X';
-    const visemeMix = corresponding[rhubarbKey] ?? { viseme_sil: 1 };
     currentVisemeRef.current = visemeMix;
 
     const attack = 18;
